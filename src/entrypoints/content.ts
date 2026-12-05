@@ -4,6 +4,7 @@ import {
   CARRIER_REGEXP,
   EXTERNAL_LINK_ICON_SVG,
   TRACKING_ID_REGEXP,
+  TRACKING_SELECTORS,
 } from '@/constants'
 import { getTrackingUrl } from '@/utils/getTrackingUrl'
 
@@ -17,26 +18,21 @@ export default defineContentScript({
 })
 
 export function main() {
-  // トラッキングID要素
-  const trackingIdElems = document.querySelectorAll(
-    '.pt-delivery-card-trackingId, .tracking-event-trackingId-text > h4'
-  )
-
-  for (const trackingIdElem of trackingIdElems) {
+  for (const selector of TRACKING_SELECTORS) {
     // 配送業者
-    const carrier = (
-      trackingIdElem.previousElementSibling ??
-      trackingIdElem.parentElement?.previousElementSibling
-    )?.textContent.match(CARRIER_REGEXP)?.[0]
-    if (!carrier) return
+    const carrierElem = document.querySelector(selector.carrier)
+    const carrier = carrierElem?.textContent.match(CARRIER_REGEXP)?.[0]
+    if (!carrier) continue
 
     // 追跡番号
-    const trackingId = trackingIdElem.textContent.match(TRACKING_ID_REGEXP)?.[0]
-    if (!trackingId) return
+    const trackingIdElem = document.querySelector(selector.trackingId)
+    const trackingId =
+      trackingIdElem?.textContent.match(TRACKING_ID_REGEXP)?.[0]
+    if (!trackingId) continue
 
     // 追跡ページのURL
     const trackingUrl = getTrackingUrl(carrier, trackingId)
-    if (!trackingUrl) return
+    if (!trackingUrl) continue
 
     // 追跡ページのリンク
     const anchor = document.createElement('a')
